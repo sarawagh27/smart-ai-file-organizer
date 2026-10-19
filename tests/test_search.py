@@ -139,7 +139,7 @@ class TestSemanticSearch:
     def test_index_cached(self, organized_folder):
         engine = SemanticSearch(target_dir=str(organized_folder))
         engine.build_index()
-        cache = organized_folder / ".search_index.pkl"
+        cache = organized_folder / ".search_index.json"
         assert cache.exists()
 
         engine2 = SemanticSearch(target_dir=str(organized_folder))
@@ -150,10 +150,11 @@ class TestSemanticSearch:
     def test_clear_cache(self, organized_folder):
         engine = SemanticSearch(target_dir=str(organized_folder))
         engine.build_index()
+        cache = organized_folder / ".search_index.json"
+        assert cache.exists()
         engine.clear_cache()
         assert not engine._is_built
         assert engine.index_size == 0
-        cache = organized_folder / ".search_index.pkl"
         assert not cache.exists()
 
     @skip_no_st
