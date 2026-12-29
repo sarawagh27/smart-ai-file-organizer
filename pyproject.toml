@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smart-ai-file-organizer"
-version = "0.2.0"
+version = "0.3.0"
 description = "AI-assisted file organizer with classification, duplicate detection, semantic search, and GUI front ends."
 readme = "README.md"
 requires-python = ">=3.10"
