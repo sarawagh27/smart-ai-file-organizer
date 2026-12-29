@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- Web app: corrections and category edits now stay in the visitor's own session. Before,
+  a correction was saved on the server and changed results for everyone.
+- Web app: document text is escaped before it is shown, and uploads are always deleted
+  from the temporary folder, even when a file cannot be read.
+- Web app: the Category Manager and the "Try with Text" correction now take effect.
+- A new category with only a few examples is no longer always outvoted in the fast model.
+- Live runs no longer create empty folders for categories that received no files.
+
+### Added
+
+- `--fast` uses the quick offline model even when the AI model is installed.
+- Web app: sample files to try, and results shown straight after classifying.
+
 ## [0.2.0] - 2026-10-10
 
 ### Fixed

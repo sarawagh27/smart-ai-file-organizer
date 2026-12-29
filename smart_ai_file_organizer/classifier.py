@@ -21,6 +21,8 @@ Corrections are saved to config.json, so they survive restarts.
 
 import logging
 import os
+from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -79,6 +81,13 @@ DEFAULT_DESCRIPTIONS: Dict[str, str] = {
 }
 
 
+@lru_cache(maxsize=1)
+def _load_encoder(name: str):
+    """Load the model once per process; it is large and read-only."""
+    from sentence_transformers import SentenceTransformer
+    return SentenceTransformer(name)
+
+
 class TransformerClassifier:
     """
     Nearest-exemplar classifier on top of sentence-transformers embeddings.
@@ -128,9 +137,8 @@ class TransformerClassifier:
             import numpy as np  # noqa: F401
 
             if self._model is None:
-                from sentence_transformers import SentenceTransformer
                 logger.info("Loading sentence-transformers model '%s'…", self.MODEL_NAME)
-                self._model = SentenceTransformer(self.MODEL_NAME)
+                self._model = _load_encoder(self.MODEL_NAME)
 
             pairs = self._exemplars()
             self._exemplar_categories = [cat for _, cat in pairs]
@@ -204,9 +212,11 @@ class DocumentClassifier:
       - Corrections saved permanently to config.json
     """
 
-    def __init__(self, config_path: Path | str | None = None):
+    def __init__(self, config_path: Path | str | None = None, config: Optional[dict] = None):
+        """Pass ``config`` to work in memory only: corrections are then never written to disk."""
         self.config_path = config_path
-        self.config      = load_config(config_path)
+        self._persist    = config is None
+        self.config      = load_config(config_path) if config is None else config
         self._is_trained = False
 
         # TF-IDF pipeline (fallback)
@@ -277,7 +287,12 @@ class DocumentClassifier:
         self._is_trained = True
 
     def _train_tfidf(self) -> None:
-        all_data = self._training_data + self._corrections * 3
+        # Repeat the examples of small categories, or a newly added one is always outvoted.
+        counts = Counter(label for _, label in self._training_data)
+        largest = max(counts.values())
+        all_data = [
+            pair for pair in self._training_data for _ in range(largest // counts[pair[1]])
+        ] + self._corrections * 3
         texts    = [t for t, _ in all_data]
         labels   = [l for _, l in all_data]
 
@@ -370,6 +385,8 @@ class DocumentClassifier:
                 {"text": text[:500], "category": cat}   # cap text length
                 for text, cat in self._corrections
             ]
+            if not self._persist:
+                return
             save_config(self.config, self.config_path)
             logger.debug("Corrections saved to config.json (%d total).", len(self._corrections))
         except Exception as e:

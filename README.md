@@ -111,7 +111,7 @@ pip install -e ".[dev]"
 ### Command Line
 
 ```bash
-# 1. Preview changes without moving any files (completely offline)
+# 1. Preview changes without moving any files
 smart-organizer ~/Downloads --dry-run
 
 # 2. Live run (prompts for confirmation)
@@ -128,6 +128,9 @@ smart-organizer ~/Downloads --undo
 
 # 6. Enable AI Smart Rename
 smart-organizer ~/Downloads --smart-rename
+
+# 7. Skip the AI model and use the quick offline one
+smart-organizer ~/Downloads --fast
 ```
 
 ---
@@ -140,7 +143,7 @@ We evaluate classification accuracy on 56 held-out documents across 8 categories
 | :--- | :--- | :--- |
 | **TF-IDF + Naive Bayes** | v0.1.0 defaults (8 samples/category) | 80% (45/56) |
 | **TF-IDF + Naive Bayes** | v0.2.0 defaults (16 samples/category) | **95% (53/56)** |
-| **Transformer** (`sentence-transformers`) | Offline embeddings + user corrections | Run with `--transformer` |
+| **Transformer** (`sentence-transformers`) | v0.2.0 defaults, needs the `[ai]` extra | **98% (55/56)** |
 
 ---
 
@@ -178,7 +181,7 @@ To generate descriptive filenames (e.g. `scan0023.pdf` &rarr; `Invoice_Amazon_Ma
 # Run linter
 python -m ruff check .
 
-# Run test suite (112 tests, fast offline mode)
+# Run test suite (fast offline mode)
 python -m pytest -q
 
 # Run classifier benchmark

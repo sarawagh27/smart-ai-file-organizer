@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from importlib.metadata import PackageNotFoundError, version
+from importlib.util import find_spec
 from pathlib import Path
 
 from .config import ConfigError, load_config
@@ -52,6 +54,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--smart-rename", action="store_true",
         help="Use AI to rename files based on their content (requires NVIDIA_API_KEY).",
+    )
+    parser.add_argument(
+        "--fast", action="store_true",
+        help="Use the quick offline model even if the AI model is installed.",
     )
     parser.add_argument(
         "--config",
@@ -156,6 +162,11 @@ def main() -> int:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1
     api_key = cfg.get("smart_rename", {}).get("api_key", "")
+
+    if args.fast:
+        os.environ["SMART_ORGANIZER_DISABLE_TRANSFORMERS"] = "1"
+    elif find_spec("sentence_transformers"):
+        print("Loading the AI model. This can take a minute; --fast skips it.\n", flush=True)
 
     organizer = FileOrganizer(
         target_dir=str(target),

@@ -17,23 +17,25 @@ Features
 """
 
 import csv
+import html
 import io
 import json
 import os
 import tempfile
+from importlib.util import find_spec
 from pathlib import Path
 
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
-from smart_ai_file_organizer.config import ConfigError, EXAMPLE_CONFIG, load_config
+from smart_ai_file_organizer.config import EXAMPLE_CONFIG, load_config
 
 # -- Page config ---------------------------------------------------------------
 st.set_page_config(
     page_title="Smart AI File Organizer",
     page_icon=":open_file_folder:",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 # -- CSS -----------------------------------------------------------------------
@@ -83,6 +85,13 @@ SUPPORTED = [".pdf", ".txt", ".docx", ".xlsx", ".pptx",
              ".csv", ".eml", ".msg", ".zip", ".png", ".jpg", ".jpeg"]
 CONFIG_PATH = EXAMPLE_CONFIG
 
+SAMPLES = {
+    "scan_001.txt": "Invoice number 4471. Bill to: Orchard Books. Subtotal 480, tax 60, total amount due 540. Payment due within 30 days by bank transfer.",
+    "final_final.txt": "Curriculum vitae. Work experience: software engineer, two years. Education: B.Tech in Computer Engineering. Skills: Python, Java, SQL. References on request.",
+    "untitled(3).txt": "Patient seen for a follow-up visit. Blood test results are normal. Diagnosis: seasonal allergy. Prescription: one tablet daily for ten days.",
+    "doc2.txt": "This lease agreement is made between the landlord and the tenant. The tenant shall pay rent monthly. Either party may terminate this contract with 60 days notice.",
+}
+
 # -- Session state init --------------------------------------------------------
 if "results" not in st.session_state:
     st.session_state.results = []   # list of dicts
@@ -90,12 +99,9 @@ if "clf" not in st.session_state:
     st.session_state.clf = None
 
 # -- Load classifier -----------------------------------------------------------
-@st.cache_resource(show_spinner="Loading AI model...")
-def load_classifier():
-    from smart_ai_file_organizer.classifier import DocumentClassifier
-    clf = DocumentClassifier(config_path=CONFIG_PATH)
-    clf.train()
-    return clf
+# Each visitor gets their own config and classifier, kept in memory only.
+if "session_cfg" not in st.session_state:
+    st.session_state.session_cfg = load_config(CONFIG_PATH)
 
 @st.cache_resource(show_spinner=False)
 def get_lang_tools():
@@ -104,7 +110,11 @@ def get_lang_tools():
 
 def get_clf():
     if st.session_state.clf is None:
-        st.session_state.clf = load_classifier()
+        from smart_ai_file_organizer.classifier import DocumentClassifier
+        with st.spinner("Loading the model..."):
+            clf = DocumentClassifier(config=st.session_state.session_cfg)
+            clf.train()
+        st.session_state.clf = clf
     return st.session_state.clf
 
 # -- Sidebar -------------------------------------------------------------------
@@ -113,13 +123,10 @@ with st.sidebar:
     st.markdown("AI-powered document classification with confidence scores, manual override, and more.")
     st.divider()
 
-    page = st.radio("Navigate", [
-        "Classify Files",
-        "Try with Text",
-        "Results & Export",
-        "Semantic Search",
-        "Category Manager",
-    ], label_visibility="collapsed")
+    pages = ["Classify Files", "Try with Text", "Results & Export", "Category Manager"]
+    if find_spec("sentence_transformers"):   # needs the [ai] extra and a local folder
+        pages.insert(3, "Semantic Search")
+    page = st.radio("Navigate", pages, label_visibility="collapsed")
 
     st.divider()
 
@@ -149,61 +156,72 @@ if page == "Classify Files":
         help=f"Supported: {', '.join(SUPPORTED)}",
     )
 
-    if uploaded_files:
-        if st.button("Classify All", type="primary", use_container_width=True):
-            clf = get_clf()
-            detect_language, LANGUAGE_NAMES = get_lang_tools()
+    files = []
+    if uploaded_files and st.button("Classify All", type="primary", use_container_width=True):
+        files = [(f.name, f.getvalue()) for f in uploaded_files]
+    if not uploaded_files and st.button("No files handy? Try 4 sample files", use_container_width=True):
+        files = [(name, text.encode()) for name, text in SAMPLES.items()]
 
-            from smart_ai_file_organizer.renamer import SmartRenamer
-            from smart_ai_file_organizer.text_extractor import extract_text
-            renamer = SmartRenamer(api_key=nvidia_key, enabled=smart_rename and bool(nvidia_key))
+    if files:
+        clf = get_clf()
+        detect_language, LANGUAGE_NAMES = get_lang_tools()
 
-            progress = st.progress(0, text="Classifying...")
-            new_results = []
+        from smart_ai_file_organizer.renamer import SmartRenamer
+        from smart_ai_file_organizer.text_extractor import extract_text
+        renamer = SmartRenamer(api_key=nvidia_key, enabled=smart_rename and bool(nvidia_key))
 
-            for i, uploaded in enumerate(uploaded_files):
-                ext = Path(uploaded.name).suffix.lower()
-                progress.progress((i + 1) / len(uploaded_files),
-                                  text=f"Processing {uploaded.name}...")
+        progress = st.progress(0, text="Classifying...")
+        new_results = []
 
-                with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
-                    tmp.write(uploaded.read())
-                    tmp_path = tmp.name
+        for i, (filename, content) in enumerate(files):
+            ext = Path(filename).suffix.lower()
+            progress.progress((i + 1) / len(files), text=f"Processing {filename}...")
 
+            with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+                tmp.write(content)
+                tmp_path = tmp.name
+
+            try:
                 try:
                     text = extract_text(tmp_path)
+                finally:
                     os.unlink(tmp_path)
 
-                    category, confidence, is_low = clf.predict_with_confidence(text)
-                    lang_code = detect_language(text)
-                    lang_name = LANGUAGE_NAMES.get(lang_code, lang_code.upper())
+                category, confidence, is_low = clf.predict_with_confidence(text)
+                lang_code = detect_language(text)
+                lang_name = LANGUAGE_NAMES.get(lang_code, lang_code.upper())
 
-                    # Smart rename
-                    new_name = renamer.rename(uploaded.name, text) if smart_rename else uploaded.name
+                # Smart rename
+                new_name = renamer.rename(filename, text) if smart_rename else filename
 
-                    new_results.append({
-                        "filename":     uploaded.name,
-                        "new_name":     new_name,
-                        "category":     category,
-                        "confidence":   confidence,
-                        "is_low":       is_low,
-                        "language":     lang_name,
-                        "words":        len(text.split()),
-                        "preview":      " ".join(text.split())[:300] + ("..." if len(text.split()) > 50 else ""),
-                        "overridden":   False,
-                    })
-                except Exception as e:
-                    new_results.append({
-                        "filename": uploaded.name, "new_name": uploaded.name,
-                        "category": "Error", "confidence": 0.0,
-                        "is_low": True, "language": "Unknown",
-                        "words": 0, "preview": str(e), "overridden": False,
-                    })
+                new_results.append({
+                    "filename":     filename,
+                    "new_name":     new_name,
+                    "category":     category,
+                    "confidence":   confidence,
+                    "is_low":       is_low,
+                    "language":     lang_name,
+                    "words":        len(text.split()),
+                    "preview":      " ".join(text.split())[:300] + ("..." if len(text.split()) > 50 else ""),
+                    "overridden":   False,
+                })
+            except Exception as e:
+                new_results.append({
+                    "filename": filename, "new_name": filename,
+                    "category": "Error", "confidence": 0.0,
+                    "is_low": True, "language": "Unknown",
+                    "words": 0, "preview": str(e), "overridden": False,
+                })
 
-            progress.empty()
-            st.session_state.results.extend(new_results)
-            st.success(f"Classified {len(new_results)} file(s)!")
-            st.info("Go to **Results & Export** to see results, override categories, and export.")
+        progress.empty()
+        st.session_state.results.extend(new_results)
+        st.success(f"Classified {len(new_results)} file(s)!")
+        st.table(
+            [{"File": r["filename"], "Category": r["category"],
+              "Confidence": f"{r['confidence']:.0f}%",
+              "Check it?": "Yes" if r["is_low"] else ""} for r in new_results]
+        )
+        st.info("Go to **Results & Export** to correct a category or export the list.")
 
 # ------------------------------------------------------------------------------
 # PAGE 2 - Try with Text
@@ -222,32 +240,35 @@ elif page == "Try with Text":
             with st.spinner("Classifying..."):
                 clf = get_clf()
                 detect_language, LANGUAGE_NAMES = get_lang_tools()
-                category, confidence, is_low = clf.predict_with_confidence(text_input)
                 lang_code = detect_language(text_input)
                 lang_name = LANGUAGE_NAMES.get(lang_code, lang_code.upper())
+                st.session_state.text_result = (text_input, lang_name, *clf.predict_with_confidence(text_input))
 
-            color = CAT_COLORS.get(category, "#64748b")
-            icon  = CAT_ICONS.get(category, "[GEN]")
+    # Kept in the session so choosing a correction below does not lose the result.
+    if "text_result" in st.session_state:
+        classified_text, lang_name, category, confidence, is_low = st.session_state.text_result
+        clf = get_clf()
+        icon  = CAT_ICONS.get(category, "[GEN]")
 
-            col1, col2, col3 = st.columns(3)
-            col1.metric("Category", f"{icon} {category}")
-            col2.metric("Confidence", f"{confidence:.1f}%")
-            col3.metric("Language", lang_name)
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Category", f"{icon} {category}")
+        col2.metric("Confidence", f"{confidence:.1f}%")
+        col3.metric("Language", lang_name)
 
-            st.progress(int(min(confidence, 100)),
-                        text=f"{'Low confidence' if is_low else 'Confident'}")
+        st.progress(int(min(confidence, 100)),
+                    text=f"{'Low confidence' if is_low else 'Confident'}")
 
-            if is_low:
-                st.warning("Low confidence - try adding more descriptive text.")
+        if is_low:
+            st.warning("Low confidence - try adding more descriptive text.")
 
-            # Manual override for text
-            st.divider()
-            st.markdown("**Not right? Override the category:**")
-            cats = list(CAT_COLORS.keys())
-            override = st.selectbox("Correct category:", ["- keep as is -"] + cats)
-            if override != "- keep as is -" and st.button("Apply Override"):
-                clf.add_correction(text_input, override)
-                st.success(f"Correction saved! Model will now learn '{override}' for this text.")
+        # Manual override for text
+        st.divider()
+        st.markdown("**Not right? Override the category:**")
+        cats = clf.categories
+        override = st.selectbox("Correct category:", ["- keep as is -"] + cats)
+        if override != "- keep as is -" and st.button("Apply Override"):
+            clf.add_correction(classified_text, override)
+            st.success(f"Learned '{override}' for this session. Classify again to see it.")
 
 # ------------------------------------------------------------------------------
 # PAGE 3 - Results & Export
@@ -275,7 +296,7 @@ elif page == "Results & Export":
 
         # Results table with override
         clf = get_clf()
-        cats = list(CAT_COLORS.keys())
+        cats = clf.categories
 
         for i, r in enumerate(results):
             color  = CAT_COLORS.get(r["category"], "#64748b")
@@ -294,12 +315,12 @@ elif page == "Results & Export":
 
                     if r["preview"]:
                         st.markdown("**Content Preview:**")
-                        st.markdown(f'<div class="preview-box">{r["preview"]}</div>',
+                        st.markdown(f'<div class="preview-box">{html.escape(r["preview"])}</div>',
                                     unsafe_allow_html=True)
 
                 with col2:
                     st.markdown("**Override Category:**")
-                    new_cat = st.selectbox("", ["- keep -"] + cats,
+                    new_cat = st.selectbox("Correct category", ["- keep -"] + cats,
                                            key=f"override_{i}",
                                            label_visibility="collapsed")
                     if new_cat != "- keep -" and st.button("Apply", key=f"apply_{i}"):
@@ -443,7 +464,8 @@ elif page == "Semantic Search":
             st.warning("Please enter a folder path.")
         else:
             # Load or build engine
-            if "search_engine" not in st.session_state:
+            cached = st.session_state.get("search_engine")
+            if cached is None or cached.target_dir != Path(folder_path):
                 with st.spinner("Loading index..."):
                     try:
                         from smart_ai_file_organizer.search import SemanticSearch
@@ -491,15 +513,6 @@ elif page == "Category Manager":
     st.markdown("## Category Manager")
     st.markdown("Add, edit, or delete categories. Changes apply to the current session.")
 
-    # Load config
-    try:
-        cfg = load_config(CONFIG_PATH)
-    except ConfigError:
-        cfg = {"categories": list(CAT_COLORS.keys()), "training_data": {}}
-
-    if "session_cfg" not in st.session_state:
-        st.session_state.session_cfg = cfg
-
     cfg = st.session_state.session_cfg
     categories   = cfg.get("categories", [])
     training_data = cfg.get("training_data", {})
@@ -520,13 +533,19 @@ elif page == "Category Manager":
             with col1:
                 if st.button(f"Save", key=f"save_{cat}"):
                     lines = [l.strip() for l in new_kw.split("\n") if l.strip()]
-                    st.session_state.session_cfg["training_data"][cat] = lines
-                    st.success(f"Saved {len(lines)} keyword(s) for {cat}")
+                    if lines:
+                        training_data[cat] = lines
+                        st.session_state.clf = None      # rebuilt with the new keywords
+                        st.success(f"Saved {len(lines)} keyword(s) for {cat}")
+                    else:
+                        st.warning("Add at least one line of keywords.")
             with col2:
                 if cat != "Other":
                     if st.button(f"Delete", key=f"del_{cat}", type="secondary"):
                         st.session_state.session_cfg["categories"].remove(cat)
                         st.session_state.session_cfg["training_data"].pop(cat, None)
+                        cfg["corrections"] = [c for c in cfg.get("corrections", []) if c["category"] != cat]
+                        st.session_state.clf = None
                         st.rerun()
 
     st.divider()
@@ -540,7 +559,8 @@ elif page == "Category Manager":
         new_cat_kw = st.text_area("Keywords:", placeholder="circuit board hardware firmware embedded systems", height=80)
 
     if st.button("Add Category", type="primary"):
-        if not new_cat_name.strip():
+        new_cat_name = new_cat_name.strip()
+        if not new_cat_name:
             st.warning("Please enter a category name.")
         elif new_cat_name in categories:
             st.warning(f"'{new_cat_name}' already exists.")
@@ -548,7 +568,7 @@ elif page == "Category Manager":
             st.session_state.session_cfg["categories"].append(new_cat_name)
             kws = [l.strip() for l in new_cat_kw.split("\n") if l.strip()]
             st.session_state.session_cfg["training_data"][new_cat_name] = kws or [f"keywords for {new_cat_name}"]
-            st.success(f"Added '{new_cat_name}'! Restart classifier to apply.")
+            st.session_state.clf = None
             st.rerun()
 
     st.divider()

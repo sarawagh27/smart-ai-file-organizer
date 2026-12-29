@@ -6,7 +6,6 @@ than platform sprawl.
 ## Near Term
 
 - Add real screenshot assets for the CLI and desktop GUI.
-- Run `scripts/evaluate_classifier.py --transformer` and add score to README.
 - Apply the `_Duplicates/` quarantine to watch mode (currently leaves duplicates in place).
 - Add optional coverage publishing once the repository has a public coverage target.
 - Extract UI and watch-mode business logic into testable adapters.

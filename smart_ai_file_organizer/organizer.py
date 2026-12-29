@@ -21,7 +21,6 @@ from .text_extractor import extract_text
 from .utils import (
     DEFAULT_DUPLICATES_FOLDER,
     DEFAULT_EXTENSIONS,
-    create_category_folders,
     safe_move,
     scan_directory,
 )
@@ -104,9 +103,6 @@ class FileOrganizer:
 
         logger.info("Training document classifier…")
         self.classifier.train()
-
-        if not self.dry_run:
-            create_category_folders(self.target_dir, self.classifier.categories)
 
         files = scan_directory(
             self.target_dir,
