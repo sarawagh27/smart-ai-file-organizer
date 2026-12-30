@@ -70,17 +70,7 @@ Before: Downloads/                 After: Downloads/
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    A[Scan folder] --> B{Duplicate?}
-    B -- yes --> D[_Duplicates/]
-    B -- no --> C[Extract text<br>OCR if needed]
-    C --> E[Classify<br>transformer or TF-IDF]
-    E -- confident --> F[Category folder]
-    E -- unsure --> G[Other/]
-    D & F & G --> H[(history.jsonl)]
-    H -. undo .-> A
-```
+![Pipeline: scan the folder, move duplicates to _Duplicates/, extract text, classify, then move to a category folder or to Other/ when unsure. Every move is logged so it can be undone.](https://raw.githubusercontent.com/sarawagh27/smart-ai-file-organizer/main/docs/media/how-it-works.png)
 
 When the model is unsure (low score, or nearly tied with the runner-up), the file goes to
 `Other/` instead of being guessed into the wrong folder. More in [ARCHITECTURE.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ARCHITECTURE.md).

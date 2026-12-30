@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented here.
 
+## [0.3.2] - 2026-12-30
+
+### Changed
+
+- README: the pipeline diagram is an image, so it also shows on PyPI.
+
 ## [0.3.1] - 2026-12-30
 
 ### Changed

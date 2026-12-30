@@ -6,6 +6,20 @@ external NVIDIA/OpenAI-compatible API key.
 
 ## Core Flow
 
+```mermaid
+flowchart LR
+    A[Scan folder] --> B{Duplicate?}
+    B -- yes --> D[_Duplicates/]
+    B -- no --> C[Extract text<br>OCR if needed]
+    C --> E[Classify<br>transformer or TF-IDF]
+    E -- confident --> F[Category folder]
+    E -- unsure --> G[Other/]
+    D & F & G --> H[(history.jsonl)]
+    H -. undo .-> A
+```
+
+The README shows this diagram as `media/how-it-works.png`; update both together.
+
 1. `main.py`, `gui.py`, `streamlit_app.py`, or `watcher.py` accepts files from a
    folder, upload, or filesystem event.
 2. `text_extractor.py` extracts text from supported formats.
