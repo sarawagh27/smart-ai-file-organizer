@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from smart_ai_file_organizer.config import EXAMPLE_CONFIG
 from smart_ai_file_organizer.search import SemanticSearch
 
 HAS_SENTENCE_TRANSFORMERS = importlib.util.find_spec("sentence_transformers") is not None
@@ -23,8 +24,6 @@ skip_no_st = pytest.mark.skipif(
     not HAS_SENTENCE_TRANSFORMERS or not RUN_TRANSFORMER_TESTS,
     reason="sentence-transformers tests require the package and transformer test opt-in",
 )
-
-ROOT = Path(__file__).parent.parent
 
 
 def _make_organized_folder(base: Path, categories_and_files: dict) -> None:
@@ -39,7 +38,7 @@ def _make_organized_folder(base: Path, categories_and_files: dict) -> None:
 @pytest.fixture
 def organized_folder(tmp_path):
     """Create a realistic organized folder for testing."""
-    shutil.copy(ROOT / "config.example.json", tmp_path / "config.json")
+    shutil.copy(EXAMPLE_CONFIG, tmp_path / "config.json")
 
     _make_organized_folder(
         tmp_path,

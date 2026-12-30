@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- Desktop app: editing categories without a `config.json` creates one, instead of changing
+  the shared template.
+- README: the configuration example is valid, and the steps work for `pip` installs.
+
+### Changed
+
+- One `config.example.json`, inside the package. The identical copy in the root is gone.
+- Removed `scripts/main.py`, `gui.py`, `undo.py` and `watcher.py`. Use `smart-organizer`,
+  `smart-organizer-gui`, `smart-organizer-undo` and `smart-organizer-watch`.
+
 ## [0.3.2] - 2026-12-30
 
 ### Changed

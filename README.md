@@ -14,35 +14,32 @@
 </p>
 
 <p align="center">
-  <strong>AI-powered file organization for messy local folders.</strong><br>
-  Classify, deduplicate, rename, and search documents by what they contain, not what they are called.<br>
-  Available via CLI, Desktop GUI, and Streamlit web app.
+  <strong>Sorts messy folders by what's inside each document, not what the file is called.</strong><br>
+  Preview every run, undo any of them. Command line, desktop and web.
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick Start</a> &middot;
-  <a href="#interfaces">Interfaces</a> &middot;
-  <a href="#demo">Demo</a> &middot;
-  <a href="#usage">Usage</a> &middot;
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="#features">Features</a> &middot;
+  <a href="#how-it-works">How it works</a> &middot;
   <a href="#accuracy">Accuracy</a> &middot;
-  <a href="https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ROADMAP.md">Roadmap</a>
+  <a href="#configuration">Configuration</a> &middot;
+  <a href="#development">Development</a>
 </p>
-
----
-
-## Demo
 
 [![Web demo: four sample files are sorted into Finance, Resume, Medical and Legal](https://raw.githubusercontent.com/sarawagh27/smart-ai-file-organizer/main/docs/media/web-demo.gif)](https://smart-ai-file-organizer.streamlit.app)
 
 **[Try it in your browser](https://smart-ai-file-organizer.streamlit.app)**: one click sorts four sample files, no upload needed.
 
----
+## Quick start
 
-## Why Smart AI File Organizer?
+```bash
+pip install smart-ai-file-organizer
 
-Filenames are unreliable: `scan_001.pdf`, `final_final.docx`, duplicate downloads, and screenshots end up cluttering your folders.
-
-Smart AI File Organizer inspects the text inside each document and structures your files safely:
+smart-organizer ~/Downloads --dry-run   # preview, moves nothing
+smart-organizer ~/Downloads             # sort, after asking you to confirm
+smart-organizer ~/Downloads --undo      # put everything back
+```
 
 ```text
 Before: Downloads/                 After: Downloads/
@@ -59,152 +56,120 @@ Before: Downloads/                 After: Downloads/
                                    `-- _Duplicates/
 ```
 
-- **Content-Aware Classification:** Categorizes files using transformer embeddings (`sentence-transformers`) or a fast offline TF-IDF model.
-- **Duplicate Quarantine:** Detects duplicate files by content hash and moves them to `_Duplicates/`.
-- **Safety First:** Preview any run with `--dry-run`. Live runs ask for confirmation (`--yes` for automation) and log every move to `.smart-organizer/history.jsonl`.
-- **1-Click Undo:** Reverts moves safely, verifying content hashes so user-modified files are never overwritten.
-- **Multi-Format Support:** PDF, DOCX, TXT, XLSX, PPTX, CSV, EML, MSG, ZIP, PNG, JPG (with OCR fallback for scanned images and PDFs).
-- **Semantic Search:** Find documents by meaning instead of exact keywords via a fast local JSON search index.
+## Features
 
----
+- **Reads the content.** PDF, DOCX, XLSX, PPTX, TXT, CSV, EML, MSG, ZIP, PNG and JPG, with OCR for scans.
+- **Safe by default.** Live runs ask first, nothing is overwritten, and every move is logged.
+- **Careful undo.** Files are checked by content hash, so a file you edited after the run is left alone.
+- **Admits doubt.** When the model is unsure, the file goes to `Other/` instead of the wrong folder.
+- **Finds duplicates.** Matched by content and moved to `_Duplicates/`, never deleted.
+- **Learns from you.** Correct a category and later files follow it.
+- **Searches by meaning.** Find "medical reports" without knowing the filename.
+- **Private.** Files are read on your machine. Only the optional Smart Rename sends text out.
 
-## How It Works
+### Ways to run it
+
+| Interface | Good for | Command |
+| :--- | :--- | :--- |
+| Command line | Quick runs and scheduled jobs | `smart-organizer ~/Downloads` |
+| Desktop app | Reviewing results and editing categories | `smart-organizer-gui` |
+| Watch mode | Sorting new files as they arrive | `smart-organizer-watch ~/Downloads` |
+| Web app | Trying it out | [Live demo](https://smart-ai-file-organizer.streamlit.app), or `streamlit run streamlit_app.py` from a source checkout |
+
+<details>
+<summary>More command-line options</summary>
+
+| Option | What it does |
+| :--- | :--- |
+| `--recursive` | Include subfolders |
+| `--yes` | Skip the confirmation, for scripts and cron jobs |
+| `--fast` | Use the quick offline model even if the AI model is installed |
+| `--smart-rename` | Suggest descriptive filenames (needs an API key) |
+| `--config FILE` | Use your own categories |
+
+</details>
+
+### Optional extras
+
+| Extra | Adds |
+| :--- | :--- |
+| `smart-ai-file-organizer[ai]` | Transformer model and semantic search |
+| `smart-ai-file-organizer[ocr]` | OCR for scans; also needs [Tesseract](https://github.com/tesseract-ocr/tesseract) installed |
+| `smart-ai-file-organizer[rename]` | Smart Rename |
+| `smart-ai-file-organizer[web]` | Streamlit, for the web app |
+| `smart-ai-file-organizer[all]` | Everything above |
+
+Quote the name when installing: `pip install "smart-ai-file-organizer[ai]"`.
+
+## How it works
 
 ![Pipeline: scan the folder, move duplicates to _Duplicates/, extract text, classify, then move to a category folder or to Other/ when unsure. Every move is logged so it can be undone.](https://raw.githubusercontent.com/sarawagh27/smart-ai-file-organizer/main/docs/media/how-it-works.png)
 
-When the model is unsure (low score, or nearly tied with the runner-up), the file goes to
-`Other/` instead of being guessed into the wrong folder. More in [ARCHITECTURE.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ARCHITECTURE.md).
+The model counts as unsure when its score is low or nearly tied with the runner-up. The safety
+model and design are described in [ARCHITECTURE.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ARCHITECTURE.md).
 
----
+## Accuracy
 
-## Quick Start
+Measured on 56 held-out documents in 8 categories. It is a small test set, so treat the numbers as a guide.
 
-Install directly from [PyPI](https://pypi.org/project/smart-ai-file-organizer/):
+| Model | Accuracy |
+| :--- | :--- |
+| TF-IDF + Naive Bayes (default, offline) | **95%** (53/56) |
+| Sentence transformer (`[ai]` extra) | **98%** (55/56) |
 
-```bash
-pip install smart-ai-file-organizer
+Reproduce it with [`scripts/evaluate_classifier.py`](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/scripts/evaluate_classifier.py). Doubling the training
+examples per category from 8 to 16 raised the offline model from 80% to 95%.
+
+## Configuration
+
+To use your own categories, download the
+[config template](https://raw.githubusercontent.com/sarawagh27/smart-ai-file-organizer/main/smart_ai_file_organizer/config.example.json) as `my-config.json`. Add the new name to
+`categories`, and a few example phrases under the same name in `training_data`. Every category needs both:
+
+```json
+{
+  "categories": ["Finance", "Recipes", "Other"],
+  "training_data": {
+    "Finance": ["invoice payment receipt bank account tax"],
+    "Recipes": ["ingredients oven bake flour sugar tablespoon"],
+    "Other": ["general notes miscellaneous"]
+  }
+}
 ```
 
-Install with optional extras when needed:
-
 ```bash
-pip install "smart-ai-file-organizer[ai,web]"   # Transformer model + Streamlit app
-pip install "smart-ai-file-organizer[ocr]"      # OCR for scanned PDFs & images (Tesseract)
-pip install "smart-ai-file-organizer[rename]"   # AI Smart Rename (NVIDIA API)
-pip install "smart-ai-file-organizer[all]"      # All extras
+smart-organizer ~/Downloads --config my-config.json --dry-run
 ```
 
-### Install from Source
+**Smart Rename** turns `scan0023.pdf` into something like `Invoice_Amazon_Mar2024.pdf`. Get a free key from
+[NVIDIA Build](https://build.nvidia.com/models), set it as `NVIDIA_API_KEY`, and add `--smart-rename`. It sends the
+first 600 characters of each file to NVIDIA.
+
+## Development
 
 ```bash
 git clone https://github.com/sarawagh27/smart-ai-file-organizer.git
 cd smart-ai-file-organizer
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev,web]"
+
+python -m pytest                 # tests, offline
+python -m ruff check .           # lint
 ```
 
----
-
-## Interfaces
-
-| Interface | Best For | Command |
-| :--- | :--- | :--- |
-| **CLI** | Fast automation and scheduled cron jobs | `smart-organizer ~/Downloads` |
-| **Desktop GUI** | Interactive review and category customization | `smart-organizer-gui` |
-| **Streamlit** | Visual browser-based uploads and search | `streamlit run streamlit_app.py` |
-| **Watch Mode** | Continuous background directory monitoring | `smart-organizer-watch ~/Downloads` |
-
----
-
-## Usage
-
-### Command Line
-
-```bash
-# 1. Preview changes without moving any files
-smart-organizer ~/Downloads --dry-run
-
-# 2. Live run (prompts for confirmation)
-smart-organizer ~/Downloads
-
-# 3. Live run without prompt (for scripts and automation)
-smart-organizer ~/Downloads --yes
-
-# 4. Include subdirectories
-smart-organizer ~/Downloads --recursive
-
-# 5. Undo the last run
-smart-organizer ~/Downloads --undo
-
-# 6. Enable AI Smart Rename
-smart-organizer ~/Downloads --smart-rename
-
-# 7. Skip the AI model and use the quick offline one
-smart-organizer ~/Downloads --fast
+```text
+smart_ai_file_organizer/   the package: classifier, extraction, moves, undo, interfaces
+tests/                     test suite and the labelled accuracy samples
+scripts/                   accuracy benchmark
+docs/                      architecture, changelog, roadmap, images
+streamlit_app.py           entry point for the hosted demo
 ```
 
----
-
-## Accuracy
-
-We evaluate classification accuracy on 56 held-out documents across 8 categories ([`scripts/evaluate_classifier.py`](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/scripts/evaluate_classifier.py)):
-
-| Model | Setup | Accuracy |
-| :--- | :--- | :--- |
-| **TF-IDF + Naive Bayes** | v0.1.0 defaults (8 samples/category) | 80% (45/56) |
-| **TF-IDF + Naive Bayes** | v0.2.0 defaults (16 samples/category) | **95% (53/56)** |
-| **Transformer** (`sentence-transformers`) | v0.2.0 defaults, needs the `[ai]` extra | **98% (55/56)** |
-
----
-
-## Configuration & Customization
-
-Copy the template to create your local config:
-
-```bash
-cp config.example.json config.json      # Windows: copy config.example.json config.json
-```
-
-Add your custom categories or training keywords in `config.json` (git-ignored to protect private rules):
-
-```json
-{
-  "categories": ["Finance", "Resume", "Research", "MyCategory"],
-  "training_data": {
-    "MyCategory": ["project specs quarterly roadmaps meeting minutes"]
-  }
-}
-```
-
-### AI Smart Rename Setup
-
-To generate descriptive filenames (e.g. `scan0023.pdf` &rarr; `Invoice_Amazon_Mar2024.pdf`):
-1. Get a free API key from [NVIDIA Build](https://build.nvidia.com/models).
-2. Set `export NVIDIA_API_KEY="nvapi-..."` (or add to `config.json` under `smart_rename.api_key`).
-3. Run `smart-organizer ~/Downloads --smart-rename`.
-
----
-
-## Development & Testing
-
-```bash
-# Run linter
-python -m ruff check .
-
-# Run test suite (fast offline mode)
-python -m pytest -q
-
-# Run classifier benchmark
-python scripts/evaluate_classifier.py
-```
-
-Documentation & guides:
-- [ARCHITECTURE.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ARCHITECTURE.md) &mdash; Pipeline design, safety model, and service layers.
-- [CHANGELOG.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/CHANGELOG.md) &mdash; Detailed version history.
-- [ROADMAP.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ROADMAP.md) &mdash; Upcoming features and milestones.
-
----
+[Contributing](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/.github/CONTRIBUTING.md) &middot;
+[Changelog](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/CHANGELOG.md) &middot;
+[Roadmap](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ROADMAP.md) &middot;
+[Security](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/.github/SECURITY.md)
 
 ## License
 

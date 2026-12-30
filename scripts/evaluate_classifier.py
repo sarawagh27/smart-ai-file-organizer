@@ -27,8 +27,9 @@ def evaluate(use_transformer: bool = False) -> dict:
         os.environ["SMART_ORGANIZER_DISABLE_TRANSFORMERS"] = "1"
 
     from smart_ai_file_organizer.classifier import DocumentClassifier
+    from smart_ai_file_organizer.config import EXAMPLE_CONFIG
 
-    clf = DocumentClassifier(config_path=ROOT / "config.example.json")
+    clf = DocumentClassifier(config_path=EXAMPLE_CONFIG)
     clf.train()
     samples = json.loads(SAMPLES.read_text(encoding="utf-8"))
 

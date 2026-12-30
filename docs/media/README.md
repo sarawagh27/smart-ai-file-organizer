@@ -5,9 +5,8 @@ Use this folder for real project media shown in the README.
 Recommended files from real, non-sensitive project runs:
 
 - `web-demo.gif` - Streamlit walkthrough: sort the sample files, inspect a result, manage categories.
-- `cli.png` - terminal dry-run or successful run.
-- `desktop-gui.png` - Tkinter result table with categories.
-- `streamlit.png` - upload/classification view.
+- `how-it-works.png` - pipeline diagram; its source is in `docs/ARCHITECTURE.md`.
+- `social-preview.png` - image GitHub shows when the repository link is shared.
 
 Do not commit generated fake demo folders, staged sample documents, screenshots
 containing private filenames, API keys, local paths, or personal documents.

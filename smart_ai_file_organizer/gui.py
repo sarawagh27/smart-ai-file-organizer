@@ -14,12 +14,12 @@ import json
 import logging
 import os
 import queue
+import shutil
 import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, scrolledtext, ttk
 
-ROOT = Path(__file__).resolve().parent.parent
 
 from .category_manager import CategoryManager
 from .config import ConfigError, DEFAULT_CONFIG, EXAMPLE_CONFIG, load_config, save_config
@@ -945,12 +945,12 @@ class SmartOrganizerApp(tk.Tk):
     def _open_categories(self):
         cfg = CONFIG_PATH
         if not cfg.exists():
-            # Fall back to config.example.json if config.json doesn't exist
-            cfg = ROOT / "config.example.json"
-        if not cfg.exists():
-            messagebox.showwarning("No Config",
-                "config.json not found.\nCopy config.example.json to config.json first.")
-            return
+            # Edit a private copy, never the template shipped with the package.
+            try:
+                shutil.copy(EXAMPLE_CONFIG_PATH, cfg)
+            except OSError as exc:
+                messagebox.showerror("No Config", f"Could not create {cfg}:\n{exc}")
+                return
         CategoryManager(self, config_path=str(cfg))
 
     # ── Feature 1: Keyboard shortcuts ──────────────────────────────────────

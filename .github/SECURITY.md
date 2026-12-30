@@ -3,7 +3,7 @@
 ## Secrets
 
 Do not commit `config.json`, `.env` files, API keys, local documents, logs, or
-search indexes. Use `config.example.json` as the template and keep private
+search indexes. Use `smart_ai_file_organizer/config.example.json` as the template and keep private
 values in your local `config.json` or environment variables.
 
 Smart Rename reads `NVIDIA_API_KEY` from the environment or

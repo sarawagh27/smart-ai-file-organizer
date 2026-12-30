@@ -33,7 +33,8 @@ binary, install PyInstaller in a throwaway environment and run:
 
 ```powershell
 python -m pip install pyinstaller
-python -m PyInstaller --name SmartOrganizer --onefile --windowed scripts/gui.py
+"from smart_ai_file_organizer.gui import main; main()" | Out-File -Encoding ascii build_gui.py
+python -m PyInstaller --name SmartOrganizer --onefile --windowed build_gui.py
 ```
 
 Smoke-test the generated executable on a disposable folder before sharing it.

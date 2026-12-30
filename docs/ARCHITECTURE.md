@@ -35,7 +35,7 @@ The README shows this diagram as `media/how-it-works.png`; update both together.
 ## Runtime State
 
 - `config.json`: private local settings, API keys, categories, and corrections.
-- `config.example.json`: safe committed default configuration.
+- `smart_ai_file_organizer/config.example.json`: safe committed default configuration.
 - `.smart-organizer/history.jsonl`: append-only structured operation history.
 - `.search_index.json`: local semantic-search cache (JSON, never pickle) with file hash/mtime/size
   metadata for stale-entry detection.
