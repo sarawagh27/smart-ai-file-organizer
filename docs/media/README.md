@@ -4,7 +4,7 @@ Use this folder for real project media shown in the README.
 
 Recommended files from real, non-sensitive project runs:
 
-- `demo.gif` - Streamlit walkthrough: upload/classify, try text, export, search, manage categories.
+- `web-demo.gif` - Streamlit walkthrough: sort the sample files, inspect a result, manage categories.
 - `cli.png` - terminal dry-run or successful run.
 - `desktop-gui.png` - Tkinter result table with categories.
 - `streamlit.png` - upload/classification view.

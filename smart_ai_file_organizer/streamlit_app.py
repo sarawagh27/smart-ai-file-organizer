@@ -17,9 +17,7 @@ Features
 """
 
 import csv
-import html
 import io
-import json
 import os
 import tempfile
 from importlib.util import find_spec
@@ -27,60 +25,24 @@ from pathlib import Path
 
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parent.parent
 from smart_ai_file_organizer.config import EXAMPLE_CONFIG, load_config
 
 # -- Page config ---------------------------------------------------------------
 st.set_page_config(
     page_title="Smart AI File Organizer",
-    page_icon=":open_file_folder:",
+    page_icon=":material/folder_managed:",
     layout="wide",
     initial_sidebar_state="auto",
 )
 
-# -- CSS -----------------------------------------------------------------------
-st.markdown("""
-<style>
-.category-badge {
-    display: inline-block;
-    padding: 8px 24px;
-    border-radius: 20px;
-    font-size: 1.2rem;
-    font-weight: 700;
-    margin: 8px 0;
-}
-.preview-box {
-    background: #1e1e2e;
-    border: 1px solid #2a2a3e;
-    border-radius: 10px;
-    padding: 14px;
-    font-size: 0.85rem;
-    color: #94a3b8;
-    font-family: monospace;
-    white-space: pre-wrap;
-    max-height: 200px;
-    overflow-y: auto;
-}
-.result-card {
-    background: #1e1e2e;
-    border: 1px solid #2a2a3e;
-    border-radius: 12px;
-    padding: 20px;
-    margin: 10px 0;
-}
-</style>
-""", unsafe_allow_html=True)
-
 # -- Constants -----------------------------------------------------------------
-CAT_COLORS = {
-    "Finance": "#ef4444", "Resume": "#3b82f6", "AI": "#10b981",
-    "Research": "#f97316", "Personal": "#8b5cf6", "Legal": "#ec4899",
-    "Medical": "#06b6d4", "Other": "#64748b",
-}
 CAT_ICONS = {
-    "Finance": "[FIN]", "Resume": "[CV]", "AI": "[AI]", "Research": "[RES]",
-    "Personal": "[PER]", "Legal": "[LAW]", "Medical": "[MED]", "Other": "[GEN]",
+    "Finance": ":material/payments:", "Resume": ":material/badge:",
+    "AI": ":material/smart_toy:", "Research": ":material/science:",
+    "Personal": ":material/person:", "Legal": ":material/gavel:",
+    "Medical": ":material/medical_services:", "Other": ":material/folder:",
 }
+DEFAULT_ICON = ":material/folder:"
 SUPPORTED = [".pdf", ".txt", ".docx", ".xlsx", ".pptx",
              ".csv", ".eml", ".msg", ".zip", ".png", ".jpg", ".jpeg"]
 CONFIG_PATH = EXAMPLE_CONFIG
@@ -119,9 +81,8 @@ def get_clf():
 
 # -- Sidebar -------------------------------------------------------------------
 with st.sidebar:
-    st.markdown("## Smart AI File Organizer")
-    st.markdown("AI-powered document classification with confidence scores, manual override, and more.")
-    st.divider()
+    st.markdown("## :material/folder_managed: Smart AI File Organizer")
+    st.caption("Sorts documents by what they contain, not what they are called.")
 
     pages = ["Classify Files", "Try with Text", "Results & Export", "Category Manager"]
     if find_spec("sentence_transformers"):   # needs the [ai] extra and a local folder
@@ -130,24 +91,29 @@ with st.sidebar:
 
     st.divider()
 
-    # AI Smart Rename toggle
-    st.markdown("### AI Smart Rename")
-    smart_rename = st.toggle("Enable Smart Rename", value=False)
+    smart_rename = st.toggle(
+        "AI Smart Rename", value=False,
+        help="Suggests a descriptive filename. Sends the first 600 characters of each file to NVIDIA's API.",
+    )
     nvidia_key = ""
     if smart_rename:
         nvidia_key = st.text_input("NVIDIA API Key", type="password",
                                     placeholder="nvapi-...",
                                     help="Get free key at build.nvidia.com/models")
+        if not nvidia_key:
+            st.caption("Add a key to turn renaming on.")
 
     st.divider()
-    st.markdown("[![GitHub](https://img.shields.io/badge/GitHub-Source-black?logo=github)](https://github.com/sarawagh27/smart-ai-file-organizer)")
+    st.link_button("Source on GitHub", "https://github.com/sarawagh27/smart-ai-file-organizer",
+                   icon=":material/code:", width="stretch")
+    st.caption("Install it: `pip install smart-ai-file-organizer`")
 
 # ------------------------------------------------------------------------------
 # PAGE 1 - Classify Files
 # ------------------------------------------------------------------------------
 if page == "Classify Files":
-    st.markdown("## Classify Files")
-    st.markdown("Upload one or more files - AI reads the content and classifies each one.")
+    st.title("Sort files by what's inside")
+    st.markdown("`scan_001.pdf` tells you nothing. This reads each document and picks the folder it belongs in.")
 
     uploaded_files = st.file_uploader(
         "Drop files here",
@@ -157,9 +123,10 @@ if page == "Classify Files":
     )
 
     files = []
-    if uploaded_files and st.button("Classify All", type="primary", use_container_width=True):
+    if uploaded_files and st.button("Classify All", type="primary", width="stretch"):
         files = [(f.name, f.getvalue()) for f in uploaded_files]
-    if not uploaded_files and st.button("No files handy? Try 4 sample files", use_container_width=True):
+    if not uploaded_files and st.button("No files handy? Try 4 sample files", type="primary",
+                                        icon=":material/play_arrow:", width="stretch"):
         files = [(name, text.encode()) for name, text in SAMPLES.items()]
 
     if files:
@@ -215,25 +182,36 @@ if page == "Classify Files":
 
         progress.empty()
         st.session_state.results.extend(new_results)
-        st.success(f"Classified {len(new_results)} file(s)!")
-        st.table(
-            [{"File": r["filename"], "Category": r["category"],
-              "Confidence": f"{r['confidence']:.0f}%",
-              "Check it?": "Yes" if r["is_low"] else ""} for r in new_results]
+        st.session_state.last_batch = new_results
+
+    # Kept in the session so the result is still here after visiting another page.
+    if batch := st.session_state.get("last_batch"):
+        st.subheader("Where each file goes")
+        st.dataframe(
+            [{"File": r["filename"], "Goes to": "Could not be read" if r["category"] == "Error"
+              else f"{r['category']}/{r['new_name']}",
+              "Confidence": r["confidence"], "Language": r["language"],
+              "Check it": r["is_low"]} for r in batch],
+            hide_index=True, width="stretch",
+            column_config={
+                "Confidence": st.column_config.ProgressColumn(format="%.0f%%", min_value=0, max_value=100),
+                "Check it": st.column_config.CheckboxColumn(help="The model was unsure, so look at this one yourself."),
+            },
         )
-        st.info("Go to **Results & Export** to correct a category or export the list.")
+        st.caption("Correct a category or export the list in **Results & Export**. "
+                   "Results stay in this browser session only.")
 
 # ------------------------------------------------------------------------------
 # PAGE 2 - Try with Text
 # ------------------------------------------------------------------------------
 elif page == "Try with Text":
-    st.markdown("## Try with Text")
+    st.title("Try with Text")
     st.markdown("Paste any text and see how the AI classifies it.")
 
     text_input = st.text_area("Paste text:", height=180,
                                placeholder="Paste document text here...")
 
-    if st.button("Classify", type="primary", use_container_width=True):
+    if st.button("Classify", type="primary", width="stretch"):
         if not text_input.strip() or len(text_input.strip()) < 20:
             st.warning("Please enter at least 20 characters.")
         else:
@@ -248,10 +226,8 @@ elif page == "Try with Text":
     if "text_result" in st.session_state:
         classified_text, lang_name, category, confidence, is_low = st.session_state.text_result
         clf = get_clf()
-        icon  = CAT_ICONS.get(category, "[GEN]")
-
         col1, col2, col3 = st.columns(3)
-        col1.metric("Category", f"{icon} {category}")
+        col1.metric("Category", category)
         col2.metric("Confidence", f"{confidence:.1f}%")
         col3.metric("Language", lang_name)
 
@@ -274,7 +250,7 @@ elif page == "Try with Text":
 # PAGE 3 - Results & Export
 # ------------------------------------------------------------------------------
 elif page == "Results & Export":
-    st.markdown("## Results")
+    st.title("Results")
 
     if not st.session_state.results:
         st.info("No results yet. Go to **Classify Files** to classify some files first.")
@@ -299,12 +275,11 @@ elif page == "Results & Export":
         cats = clf.categories
 
         for i, r in enumerate(results):
-            color  = CAT_COLORS.get(r["category"], "#64748b")
-            icon   = CAT_ICONS.get(r["category"], "[GEN]")
-            status = "Low" if r["is_low"] else "Confident"
-            renamed_tag = f" -> `{r['new_name']}`" if r["new_name"] != r["filename"] else ""
+            icon   = CAT_ICONS.get(r["category"], DEFAULT_ICON)
+            status = "Corrected" if r["overridden"] else "Check it" if r["is_low"] else "Confident"
+            renamed_tag = f" → `{r['new_name']}`" if r["new_name"] != r["filename"] else ""
 
-            with st.expander(f"{icon} **{r['filename']}**{renamed_tag} - {r['category']} ({r['confidence']:.1f}%) {status}"):
+            with st.expander(f"**{r['filename']}**{renamed_tag} · {r['category']} · {status}", icon=icon):
                 col1, col2 = st.columns([2, 1])
 
                 with col1:
@@ -315,8 +290,7 @@ elif page == "Results & Export":
 
                     if r["preview"]:
                         st.markdown("**Content Preview:**")
-                        st.markdown(f'<div class="preview-box">{html.escape(r["preview"])}</div>',
-                                    unsafe_allow_html=True)
+                        st.code(r["preview"], language=None, wrap_lines=True)
 
                 with col2:
                     st.markdown("**Override Category:**")
@@ -327,8 +301,9 @@ elif page == "Results & Export":
                         old_cat = r["category"]
                         st.session_state.results[i]["category"] = new_cat
                         st.session_state.results[i]["overridden"] = True
+                        st.session_state.results[i]["is_low"] = False
                         clf.add_correction(r["preview"], new_cat)
-                        st.success(f"{old_cat} -> {new_cat} (model learned!)")
+                        st.toast(f"{old_cat} → {new_cat}. The model learned from it.")
                         st.rerun()
 
         st.divider()
@@ -349,7 +324,7 @@ elif page == "Results & Export":
                 ])
             st.download_button("Export CSV", csv_buf.getvalue(),
                                "organizer_results.csv", "text/csv",
-                               use_container_width=True)
+                               width="stretch")
 
         with col2:
             # Export as Excel
@@ -409,21 +384,22 @@ elif page == "Results & Export":
                 st.download_button("Export Excel", xl_buf.getvalue(),
                                    "organizer_results.xlsx",
                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                   use_container_width=True)
+                                   width="stretch")
             except Exception as e:
                 st.error(f"Excel export error: {e}")
 
         # Clear results
         st.divider()
-        if st.button("Clear All Results", use_container_width=True):
+        if st.button("Clear All Results", width="stretch"):
             st.session_state.results = []
+            st.session_state.pop("last_batch", None)
             st.rerun()
 
 # ------------------------------------------------------------------------------
 # PAGE 4 - Semantic Search
 # ------------------------------------------------------------------------------
 elif page == "Semantic Search":
-    st.markdown("## Semantic Search")
+    st.title("Semantic Search")
     st.markdown("Search your organised files by **meaning**, not just keywords.")
 
     folder_path = st.text_input(
@@ -437,11 +413,11 @@ elif page == "Semantic Search":
         query = st.text_input("Search query:", placeholder="e.g. medical reports blood test, invoices from Amazon, AI research papers")
     with col2:
         cat_filter = st.selectbox("Filter by category:",
-                                   ["All"] + list(CAT_COLORS.keys()))
+                                   ["All"] + list(CAT_ICONS))
 
     col_a, col_b = st.columns(2)
-    search_btn  = col_a.button("Search", type="primary", use_container_width=True)
-    rebuild_btn = col_b.button("Rebuild Index", use_container_width=True)
+    search_btn  = col_a.button("Search", type="primary", width="stretch")
+    rebuild_btn = col_b.button("Rebuild Index", width="stretch")
 
     if rebuild_btn:
         if not folder_path:
@@ -492,8 +468,7 @@ elif page == "Semantic Search":
                 st.divider()
 
                 for fname, category, score, preview, path in results:
-                    color = CAT_COLORS.get(category, "#64748b")
-                    icon  = CAT_ICONS.get(category, "[GEN]")
+                    icon  = CAT_ICONS.get(category, DEFAULT_ICON)
                     bar_color = "High" if score >= 60 else "Medium" if score >= 40 else "Low"
 
                     with st.container():
@@ -510,7 +485,7 @@ elif page == "Semantic Search":
 # PAGE 5 - Category Manager
 # ------------------------------------------------------------------------------
 elif page == "Category Manager":
-    st.markdown("## Category Manager")
+    st.title("Category Manager")
     st.markdown("Add, edit, or delete categories. Changes apply to the current session.")
 
     cfg = st.session_state.session_cfg
@@ -521,7 +496,7 @@ elif page == "Category Manager":
     st.markdown("### Existing Categories")
 
     for cat in categories:
-        with st.expander(f"{CAT_ICONS.get(cat, '[GEN]')} **{cat}**"):
+        with st.expander(f"**{cat}**", icon=CAT_ICONS.get(cat, DEFAULT_ICON)):
             keywords = training_data.get(cat, [])
             new_kw = st.text_area(
                 "Keywords (one sentence per line):",
@@ -531,7 +506,7 @@ elif page == "Category Manager":
             )
             col1, col2 = st.columns([1, 1])
             with col1:
-                if st.button(f"Save", key=f"save_{cat}"):
+                if st.button("Save", key=f"save_{cat}"):
                     lines = [l.strip() for l in new_kw.split("\n") if l.strip()]
                     if lines:
                         training_data[cat] = lines
@@ -541,7 +516,7 @@ elif page == "Category Manager":
                         st.warning("Add at least one line of keywords.")
             with col2:
                 if cat != "Other":
-                    if st.button(f"Delete", key=f"del_{cat}", type="secondary"):
+                    if st.button("Delete", key=f"del_{cat}", type="secondary"):
                         st.session_state.session_cfg["categories"].remove(cat)
                         st.session_state.session_cfg["training_data"].pop(cat, None)
                         cfg["corrections"] = [c for c in cfg.get("corrections", []) if c["category"] != cat]

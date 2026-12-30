@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented here.
 
+## [Unreleased]
+
+### Changed
+
+- Web app: dark theme, category icons, and a table showing where each file goes that stays
+  when you switch pages. Files you correct are no longer marked as low confidence.
+- Web app: Smart Rename says that it sends text to NVIDIA, and that it needs a key.
+- The `web` extra needs Streamlit 1.50 or newer.
+- README: new demo recording and a pipeline diagram.
+
 ## [0.3.0] - 2026-12-29
 
 ### Fixed

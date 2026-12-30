@@ -15,7 +15,7 @@ Use this checklist before tagging or publishing a showcase build.
 
 ## Demo Assets
 
-- [ ] Refresh `docs/media/demo.gif` from the current Streamlit app.
+- [ ] Refresh `docs/media/web-demo.gif` from the current Streamlit app.
 - [ ] Capture `docs/media/cli-safety-demo.png` showing dry-run, live history path, and undo.
 - [ ] Capture `docs/media/desktop-gui.png` showing results plus low-confidence review.
 - [ ] Confirm README image links render on GitHub.

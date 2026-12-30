@@ -64,6 +64,19 @@ def test_sample_files_are_sorted():
     assert [r["category"] for r in app.session_state["results"]] == ["Finance", "Resume", "Medical", "Legal"]
 
 
+def test_correction_and_clear_reach_the_classify_page():
+    app = click(open_page("Classify Files"), "No files handy? Try 4 sample files")
+    app.radio[0].set_value("Results & Export").run()
+    app.selectbox[0].set_value("Research").run()
+    click(app, "Apply")
+    # The Classify page draws its table from last_batch.
+    first = app.session_state["last_batch"][0]
+    assert (first["category"], first["is_low"]) == ("Research", False)
+
+    click(app, "Clear All Results")
+    assert "last_batch" not in app.session_state
+
+
 def test_new_category_is_used():
     app = open_page("Category Manager")
     app.text_input[0].set_value("Zoo").run()

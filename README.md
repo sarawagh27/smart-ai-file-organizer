@@ -32,13 +32,15 @@
 
 ## Demo
 
-![Smart AI File Organizer demo](docs/media/Animation-final-dark-mode.gif)
+[![Web demo: four sample files are sorted into Finance, Resume, Medical and Legal](docs/media/web-demo.gif)](https://smart-ai-file-organizer.streamlit.app)
+
+**[Try it in your browser](https://smart-ai-file-organizer.streamlit.app)**: one click sorts four sample files, no upload needed.
 
 ---
 
 ## Why Smart AI File Organizer?
 
-Filenames are unreliable: `scan_001.pdf`, `final_final.docx`, duplicate downloads, and screenshots end up cluttering your folders. 
+Filenames are unreliable: `scan_001.pdf`, `final_final.docx`, duplicate downloads, and screenshots end up cluttering your folders.
 
 Smart AI File Organizer inspects the text inside each document and structures your files safely:
 
@@ -59,10 +61,29 @@ Before: Downloads/                 After: Downloads/
 
 - **Content-Aware Classification:** Categorizes files using transformer embeddings (`sentence-transformers`) or a fast offline TF-IDF model.
 - **Duplicate Quarantine:** Detects duplicate files by content hash and moves them to `_Duplicates/`.
-- **Safety First:** Preview any run with `--dry-run`. Live runs mandate confirmation (`--yes` for automation) and log structured history to `.smart-organizer/history.jsonl`.
+- **Safety First:** Preview any run with `--dry-run`. Live runs ask for confirmation (`--yes` for automation) and log every move to `.smart-organizer/history.jsonl`.
 - **1-Click Undo:** Reverts moves safely, verifying content hashes so user-modified files are never overwritten.
 - **Multi-Format Support:** PDF, DOCX, TXT, XLSX, PPTX, CSV, EML, MSG, ZIP, PNG, JPG (with OCR fallback for scanned images and PDFs).
 - **Semantic Search:** Find documents by meaning instead of exact keywords via a fast local JSON search index.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Scan folder] --> B{Duplicate?}
+    B -- yes --> D[_Duplicates/]
+    B -- no --> C[Extract text<br>OCR if needed]
+    C --> E[Classify<br>transformer or TF-IDF]
+    E -- confident --> F[Category folder]
+    E -- unsure --> G[Other/]
+    D & F & G --> H[(history.jsonl)]
+    H -. undo .-> A
+```
+
+When the model is unsure (low score, or nearly tied with the runner-up), the file goes to
+`Other/` instead of being guessed into the wrong folder. More in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 

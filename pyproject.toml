@@ -40,7 +40,7 @@ ai = ["sentence-transformers>=2.7.0"]
 ocr = ["pytesseract>=0.3.10"]
 rename = ["openai>=1.0.0"]
 web = [
-  "streamlit>=1.32.0,<1.56",
+  "streamlit>=1.50.0,<1.56",
 ]
 dev = [
   "build>=1.2.0",
@@ -52,7 +52,7 @@ all = [
   "sentence-transformers>=2.7.0",
   "pytesseract>=0.3.10",
   "openai>=1.0.0",
-  "streamlit>=1.32.0,<1.56",
+  "streamlit>=1.50.0,<1.56",
 ]
 
 [project.urls]
