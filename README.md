@@ -25,14 +25,14 @@
   <a href="#demo">Demo</a> &middot;
   <a href="#usage">Usage</a> &middot;
   <a href="#accuracy">Accuracy</a> &middot;
-  <a href="docs/ROADMAP.md">Roadmap</a>
+  <a href="https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ROADMAP.md">Roadmap</a>
 </p>
 
 ---
 
 ## Demo
 
-[![Web demo: four sample files are sorted into Finance, Resume, Medical and Legal](docs/media/web-demo.gif)](https://smart-ai-file-organizer.streamlit.app)
+[![Web demo: four sample files are sorted into Finance, Resume, Medical and Legal](https://raw.githubusercontent.com/sarawagh27/smart-ai-file-organizer/main/docs/media/web-demo.gif)](https://smart-ai-file-organizer.streamlit.app)
 
 **[Try it in your browser](https://smart-ai-file-organizer.streamlit.app)**: one click sorts four sample files, no upload needed.
 
@@ -83,7 +83,7 @@ flowchart LR
 ```
 
 When the model is unsure (low score, or nearly tied with the runner-up), the file goes to
-`Other/` instead of being guessed into the wrong folder. More in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`Other/` instead of being guessed into the wrong folder. More in [ARCHITECTURE.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ARCHITECTURE.md).
 
 ---
 
@@ -158,7 +158,7 @@ smart-organizer ~/Downloads --fast
 
 ## Accuracy
 
-We evaluate classification accuracy on 56 held-out documents across 8 categories ([`scripts/evaluate_classifier.py`](scripts/evaluate_classifier.py)):
+We evaluate classification accuracy on 56 held-out documents across 8 categories ([`scripts/evaluate_classifier.py`](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/scripts/evaluate_classifier.py)):
 
 | Model | Setup | Accuracy |
 | :--- | :--- | :--- |
@@ -210,12 +210,12 @@ python scripts/evaluate_classifier.py
 ```
 
 Documentation & guides:
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) &mdash; Pipeline design, safety model, and service layers.
-- [CHANGELOG.md](docs/CHANGELOG.md) &mdash; Detailed version history.
-- [ROADMAP.md](docs/ROADMAP.md) &mdash; Upcoming features and milestones.
+- [ARCHITECTURE.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ARCHITECTURE.md) &mdash; Pipeline design, safety model, and service layers.
+- [CHANGELOG.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/CHANGELOG.md) &mdash; Detailed version history.
+- [ROADMAP.md](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/docs/ROADMAP.md) &mdash; Upcoming features and milestones.
 
 ---
 
 ## License
 
-[MIT](LICENSE) &copy; Sara Wagh
+[MIT](https://github.com/sarawagh27/smart-ai-file-organizer/blob/main/LICENSE) &copy; Sara Wagh

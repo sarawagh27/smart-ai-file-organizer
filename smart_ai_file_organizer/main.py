@@ -22,7 +22,7 @@ def _package_version() -> str:
     try:
         return version(PACKAGE_NAME)
     except PackageNotFoundError:
-        return "0.3.0"
+        return "0.3.1"
 
 
 def parse_args() -> argparse.Namespace:

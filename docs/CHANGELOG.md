@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented here.
 
-## [Unreleased]
+## [0.3.1] - 2026-12-30
 
 ### Changed
 
@@ -10,7 +10,7 @@ All notable changes to this project will be documented here.
   when you switch pages. Files you correct are no longer marked as low confidence.
 - Web app: Smart Rename says that it sends text to NVIDIA, and that it needs a key.
 - The `web` extra needs Streamlit 1.50 or newer.
-- README: new demo recording and a pipeline diagram.
+- README: new demo recording and a pipeline diagram. Images and links also work on PyPI.
 
 ## [0.3.0] - 2026-12-29
 
